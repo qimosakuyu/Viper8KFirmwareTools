@@ -25,9 +25,9 @@
 
 ### 2.3 硬件移动同步 / Motion Sync（`0D:48` bit0，开 / 关）
 - **开了有什么用（ON）**: 传感器采样对齐 USB 轮询节拍，慢速跟枪与横拉轨迹更平滑均匀。
-- **关了有什么用（OFF）**: 传感器自由频率出数，理论极限延迟少约半个轮询周期（本机原生支持有线 8000Hz，8000Hz 下延迟差仅约 0.06ms，1000Hz 下约 0.5ms）。
-- **大白话体感**: 有线 4000Hz / 8000Hz 下开 Motion Sync 延迟代价微乎其微（0.06ms–0.125ms），追求丝滑跟枪推荐开启。
-- **English**: Locks PAW3399 SPI sampling to USB SOF polling (`0D:48` bit0). At native 8000Hz wired polling, the phase wait is only ~0.06ms.
+- **关了有什么用（OFF）**: 传感器自由频率出数，理论极限延迟少约半个轮询周期（本机原生支持有线 8000Hz，8000Hz 下平均约 0.06ms / 最坏 0.125ms，1000Hz 下平均约 0.5ms / 最坏 1.0ms）。
+- **大白话体感**: 有线 8000Hz 下开 Motion Sync 平均仅增加约 0.06ms（最坏 0.125ms），几乎无感，追求丝滑跟枪推荐开启。
+- **English**: Locks PAW3399 SPI sampling to USB SOF polling (`0D:48` bit0). At native 8000Hz wired polling, the phase wait is only ~0.06ms average (up to ~0.125ms worst-case).
 
 ### 2.4 有线回报率 / Wired Polling Rate（125Hz – 8000Hz）
 - **大白话体感**: 本机为纯有线供电，无需考虑电池续航；高刷显示器 + 中高配 CPU 建议直接跑 **4000Hz 或 8000Hz** 获得最顺滑的准星轨迹，老游戏引擎若出现掉帧卡顿可随时在 RazerConfig 里一键降回 1000Hz/2000Hz。
