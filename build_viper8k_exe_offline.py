@@ -5,6 +5,7 @@ Strictly offline. Never runs any updater EXE, never touches hardware, never over
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import json
@@ -15,13 +16,13 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(ROOT / "stage10" / "v2_dispatch")]
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
-from build_v2_rollback_offline import calc_pe_checksum, parse_dotnet_resources
+from sfx_utils import calc_pe_checksum, parse_dotnet_resources, resolve_out_dir, resolve_stock_exe
+import test_viper8k_dispatch as _dispatch
 from test_viper8k_dispatch import (
     BASE,
-    OFFICIAL_EXE,
     SIZE,
     ZIP_LEN_OFFSET,
     ZIP_START_OFFSET,
@@ -32,7 +33,7 @@ from test_viper8k_dispatch import (
 UPGRADE_GATE_VER = "1.99.00"
 ROLLBACK_GATE_VER = "9.99.99"
 STOCK_VER = "1.03.01"
-DESKTOP = Path(r"C:\Users\Administrator\Desktop")
+OFFICIAL_FILENAME = "Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe"
 
 
 def decode_ihex_devfw(entries: dict) -> bytes:
@@ -174,12 +175,20 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Offline builder for Viper 8K Unlock & Rollback EXEs")
+    ap.add_argument("--official", default=None, help="Path to stock Viper 8K updater EXE")
+    ap.add_argument("--out-dir", default=None, help="Output directory (default: ./out or RAZER_OUT_DIR)")
+    args = ap.parse_args()
+    official_exe = resolve_stock_exe("VIPER8K_STOCK", OFFICIAL_FILENAME, args.official)
+    out_dir = resolve_out_dir(HERE, args.out_dir)
+    _dispatch.OFFICIAL_EXE = official_exe
+
     stock = load_stock_image()
     patched = build_patched_image(stock)
-    unlock_out = DESKTOP / "Viper8K_0091_Unlock_v1.99.00.exe"
-    rollback_out = DESKTOP / "Viper8K_0091_Rollback_v1.03.01.exe"
-    r_unlock = build_sfx(OFFICIAL_EXE, unlock_out, patched, UPGRADE_GATE_VER)
-    r_rollback = build_sfx(OFFICIAL_EXE, rollback_out, None, ROLLBACK_GATE_VER)
+    unlock_out = out_dir / "Viper8K_0091_Unlock_v1.99.00.exe"
+    rollback_out = out_dir / "Viper8K_0091_Rollback_v1.03.01.exe"
+    r_unlock = build_sfx(official_exe, unlock_out, patched, UPGRADE_GATE_VER)
+    r_rollback = build_sfx(official_exe, rollback_out, None, ROLLBACK_GATE_VER)
     print(json.dumps({"unlock": r_unlock, "rollback": r_rollback}, indent=2, ensure_ascii=False))
     print("VIPER8K_EXES_VERIFIED_OK")
 

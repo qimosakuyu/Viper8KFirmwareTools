@@ -3,16 +3,16 @@ Strictly offline simulation. Never runs any updater EXE or touches hardware.
 """
 from __future__ import annotations
 
+import argparse
 import io
 import struct
 import sys
 import zipfile
 from pathlib import Path
 
-sys.path[:0] = [
-    r"C:\Users\Administrator\Documents\ChatGPT\达妮娅\.vendor",
-    r"D:\02_AI与工作区\codex\2026-12-16\ViperV2-DAV4-FirmwareLab\stage10\v2_dispatch",
-]
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
 from capstone import CS_ARCH_ARM, CS_MODE_THUMB, Cs
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_MCLASS, UC_MODE_THUMB, Uc
@@ -23,12 +23,9 @@ from unicorn.arm_const import (
     UC_ARM_REG_R1,
     UC_ARM_REG_SP,
 )
-from build_v2_rollback_offline import parse_dotnet_resources
+from sfx_utils import parse_dotnet_resources, resolve_stock_exe
 
-HERE = Path(__file__).resolve().parent
-OFFICIAL_EXE = Path(
-    r"C:\Users\Administrator\Downloads\ViperV4Pro_00E600E5_FirmwareUpdater_v1.04.01等13项文件\Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe"
-)
+OFFICIAL_EXE = resolve_stock_exe("VIPER8K_STOCK", "Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe")
 HOOK_THUMB = HERE / "hook_0b86_viper8k.thumb"
 
 ZIP_START_OFFSET = 0x1FA41
@@ -236,6 +233,12 @@ def run_sim(img: bytes):
 
 
 def main() -> None:
+    global OFFICIAL_EXE
+    ap = argparse.ArgumentParser(description="Offline Unicorn verification for Viper 8K 0B:86")
+    ap.add_argument("--official", default=None, help="Path to stock Viper 8K updater EXE")
+    args = ap.parse_args()
+    if args.official:
+        OFFICIAL_EXE = Path(args.official)
     stock = load_stock_image()
     patched = build_patched_image(stock)
 
