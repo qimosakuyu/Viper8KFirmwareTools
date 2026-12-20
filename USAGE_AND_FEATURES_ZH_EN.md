@@ -7,7 +7,7 @@
 - **光学传感器 / Optical Sensor**: PAW3399 (Focus+ 20K, Cortex-M4)
 - **官方基线固件 / Stock Base Firmware**: v1.03.01_r1
 - **配套仓库 / Companion Repo**: https://github.com/qimosakuyu/RazerConfig
-- **开源协议 / License**: 开源工具脚本，严禁商用倒卖 (Open-source firmware toolkit (non-commercial))
+- **开源协议 / License**: 自定义非商用与实质二次开发协议（可自用/改 UI/优化底层，严禁商用与原样搬运换皮，详见 LICENSE） / Non-Commercial & Substantive Derivative License (see LICENSE)
 
 ## 2. 功能详解（开/关对比 + 专业术语 + 大白话 + English）
 
