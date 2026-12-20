@@ -1,0 +1,36 @@
+{
+  "model": "Razer Viper 8KHz",
+  "pids": {
+    "wired": "0091"
+  },
+  "updated_at": "2026-12-20",
+  "distributed_binaries": false,
+  "physical_flash_verified": false,
+  "policy": "Zero proprietary vendor firmware redistribution; checksums and clean-room tooling only.",
+  "official_input": {
+    "name": "Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe",
+    "version": "v1.03.01_r1",
+    "bytes": 23467736,
+    "sha256": "f06b7a9b8d8fbc51aae99ff8a2f3da95c1fd1669b2c4b5024dea96fb137aac42"
+  },
+  "packages": [
+    {
+      "role": "unlock",
+      "name": "Viper8K_0091_Unlock_v1.99.00.exe",
+      "version": "v1.99.00",
+      "bytes": 23457931,
+      "sha256": "c1dc5da2dd6063bc9811fc799d2a81c56e3e8699c251db97fb37cb01d322d3f2",
+      "physical_flash_verified": false,
+      "notes": "Local unlocked candidate package for PAW3399 Cortex-M4 wired 8K (536B combined hook_0b86_viper8k + replay; not distributed in this repository)."
+    },
+    {
+      "role": "rollback",
+      "name": "Viper8K_0091_Rollback_v1.03.01.exe",
+      "version": "v1.03.01",
+      "bytes": 23457748,
+      "sha256": "b60e6f16974e29c0241550f5a2e8d5175a6be646f49078ca68e2fcdb98b68205",
+      "physical_flash_verified": false,
+      "notes": "Local official-stock rollback package (unmodified stock firmware, gate DevFWVer=9.99.99; not distributed in this repository)."
+    }
+  ]
+}
