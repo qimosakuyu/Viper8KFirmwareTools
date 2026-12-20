@@ -1,0 +1,16 @@
+{
+  "model": "Viper 8K (0091) 固件解放工具",
+  "sensor": "PAW3399 (Focus+ 20K, Cortex-M4)",
+  "base_firmware": "v1.03.01_r1",
+  "physical_confirmation": false,
+  "artifacts": {
+    "Viper8K_0091_Unlock_v1.99.00.exe": {
+      "bytes": 23457931,
+      "sha256": "c1dc5da2dd6063bc9811fc799d2a81c56e3e8699c251db97fb37cb01d322d3f2"
+    },
+    "Viper8K_0091_Rollback_v1.03.01.exe": {
+      "bytes": 23457748,
+      "sha256": "b60e6f16974e29c0241550f5a2e8d5175a6be646f49078ca68e2fcdb98b68205"
+    }
+  }
+}
