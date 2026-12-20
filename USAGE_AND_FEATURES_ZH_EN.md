@@ -1,5 +1,5 @@
 # Viper8KFirmwareTools 毒蝰 8KHz 固件解放工具箱
-# Viper8KFirmwareTools — Razer Viper 8KHz Firmware Unlock Toolkit
+> Viper8KFirmwareTools — Razer Viper 8KHz Firmware Unlock Toolkit
 
 ## 1. 仓库定位与硬件范围 / Overview & Hardware Scope
 
@@ -57,21 +57,21 @@
 - **关了有什么用（OFF）**: 关闭直线修正（FPS 推荐）：100% 输出真实手部微调轨迹，斜向微调和精细跟枪完全不被算法干预。
 - **专业术语说明**: 使能光学传感器内部直线预测滤波器（光学传感器直线预测控制寄存器），对低幅值正交轴分量施加抑制阈值以拟合水平/垂直直线。
 - **大白话说明**: 开了以后系统会帮你把歪一点的横线/竖线强行掰直，适合绘图或只拉纯水平线；但打 FPS 精细跟枪和斜着拉枪时会感觉被吸附发黏，竞技玩家默认关掉。
-- **English Guide**: **ON:** Enables on-sensor straight-line prediction (on-sensor straight-line prediction) to smooth out minor vertical/horizontal wobble. **OFF (Recommended for FPS):** Raw unmodified 1:1 tracking with zero line magnetism.
+- **English Guide**: **ON:** Enables on-sensor straight-line prediction to smooth out minor vertical/horizontal wobble. **OFF (Recommended for FPS):** Raw unmodified 1:1 tracking with zero line magnetism.
 
 ## 3. 使用说明与安全回滚 / Usage & Safe Rollback Guide
 
 ### 中文刷写与回滚步骤
-1. 从 Releases 下载对应型号的解放固件 EXE 与官方回滚包 EXE，先核对 `release-checksums.json` 中的 SHA-256。
-2. 刷写前请关闭雷云（Razer Synapse）和所有鼠标控制软件，确保鼠标与接收器电量充足且直连主板 USB 口（不要经过不稳定拓展坞）。
-3. 按刷写器提示分别完成接收器与鼠标本体的更新；刷写过程中切勿拔线或断电。
+1. 本仓库遵循零专有文件分发原则，**不在 Releases 分发预打包 EXE**。请先自备对应型号的雷蛇官方原版升级器，在本机运行 `build_viper8k_exe_offline.py` 合成解锁包与官方回滚包，并核对 `release-checksums.json` / `SHA256SUMS_PACKAGES.txt` 中的 SHA-256。
+2. 刷写前请关闭雷云（Razer Synapse）和所有鼠标控制软件，确保有线鼠标直连主板 USB 口（不要经过不稳定拓展坞）。
+3. 按刷写器提示完成鼠标固件更新；刷写过程中切勿拔线或断电。
 4. 刷完后配合配套轻量驱动（https://github.com/qimosakuyu/RazerConfig）即可调节所有解锁的底层寄存器功能。
 5. **一键回滚官方原厂**：任何时候想恢复原厂固件，直接运行配套的 `Rollback` / `StockRollback` 官方回滚包即可 100% 还原官方代码段。
 
 ### English Flashing & Rollback Guide
-1. Download both the unlocked firmware updater EXE and the Stock Rollback EXE from Releases, and verify their SHA-256 checksums against `release-checksums.json`.
-2. Close Razer Synapse and any mouse utilities before flashing. Plug the mouse/dongle directly into a motherboard USB port with sufficient battery charge.
-3. Follow the on-screen updater prompts for dongle and mouse. Never unplug during flashing.
+1. Following our zero-vendor-binary policy, **no pre-built EXE is distributed in Releases**. Obtain the official Razer stock updater independently, run `build_viper8k_exe_offline.py` locally to build the unlock and rollback updaters, and verify SHA-256 checksums against `release-checksums.json` / `SHA256SUMS_PACKAGES.txt`.
+2. Close Razer Synapse and any mouse utilities before flashing. Connect the wired mouse directly to a motherboard USB port.
+3. Follow the on-screen updater prompts for the mouse. Never unplug during flashing.
 4. Pair with the companion lightweight driver (https://github.com/qimosakuyu/RazerConfig) to configure unlocked sensor features.
 5. **Stock Rollback**: Run the companion `Rollback` / `StockRollback` updater at any time to restore 100% unmodified official firmware.
 

@@ -3,13 +3,12 @@
 **Viper8KFirmwareTools 毒蝰 8KHz 固件解放工具箱**  
 **Viper8KFirmwareTools — Razer Viper 8KHz Firmware Unlock Toolkit**
 
-<!-- BILINGUAL_GUIDE_LINK -->
 > **完整中英使用说明与功能详解（含开/关对比 + 专业术语 + 大白话）**: 请阅读 [USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)  
 > **Full Bilingual Usage & Feature Guide (ON/OFF + Technical + Plain Language)**: See [USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md) | 中文技术说明见 [README.zh-CN.md](./README.zh-CN.md)
 
 ## 硬件与固件信息 / Hardware & Firmware Info
 
-- **Model / 型号**: Razer Viper 8KHz（毒蝰 8K 有线版，USB 0x0091） (Razer Viper 8KHz (USB 0x0091))
+- **Model / 型号**: Razer Viper 8KHz（毒蝰 8K 有线版，USB 0x0091）
 - **Sensor / 传感器**: PAW3399 (Focus+ 20K, Cortex-M4)
 - **Stock Base / 官方基线**: v1.03.01_r1
 - **Companion Driver / 配套驱动**: https://github.com/qimosakuyu/RazerConfig
