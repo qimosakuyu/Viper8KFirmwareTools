@@ -1,5 +1,5 @@
 /* Viper 8K (0091, v1.03.01_r1, PAW3399, Cortex-M4) combined 0B:86 livehook + replay.
- * Compacted into INIT cave (0x2000EA54..0x2000EC72, 542 B).
+ * Compacted into INIT cave (0x2000EA50..0x2000EC72, 546 B).
  * Note: Viper 8K STOCK_SPI_READ takes (uint32_t reg, uint8_t *out_val) and returns status.
  * Offline Unicorn simulation only. No hardware/flashing claims.
  */
