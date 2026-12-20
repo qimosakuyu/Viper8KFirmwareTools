@@ -9,47 +9,33 @@
 - **配套仓库 / Companion Repo**: https://github.com/qimosakuyu/RazerConfig
 - **开源协议 / License**: 自定义非商用与实质二次开发协议（可自用/改 UI/优化底层，严禁商用与原样搬运换皮，详见 LICENSE） / Non-Commercial & Substantive Derivative License (see LICENSE)
 
-## 2. 功能详解（开/关对比 + 专业术语 + 大白话 + English）
+## 2. 功能详解（真实寄存器 + 全部档位 + 大白话手感 / Detailed Features）
 
-### 2.1 0B:86 实时 SPI 寄存器通道 / 0B:86 Livehook SPI Bridge
+### 2.1 本仓库实际固件能力与 PAW3399 安全隔离（毒蝰 8KHz 有线版 · 0091 · PAW3399 · v1.03.01_r1 基线）
+- **实际能力**: 通过 `0B:86` 实时 SPI 读写（op=1/2/3/4）+ RAM 16 槽模式切换自动重放，配合 RazerConfig 的 `DEV_SPI_PAW3399` 安全白名单，精确开放 PAW3399（Focus+ 20K）原生支持的 **3 项底层传感器高级功能**：**传感器扫描帧率 2 档**（`07:42`）、**硬件移动同步 Motion Sync**（`0D:48` bit0）、**禁用传感器休眠**（`00:40` bit7）。
+- **安全隔离**: RazerConfig 通过 `DEV_SPI_PAW3399` 自动屏蔽不兼容的 PAW3950 专属寄存器（直线修正、落地响应、静止死区、高 DPI 4 档平滑、动态降频），防止误写导致传感器异常。
+- **大白话解释（断电边界）**: 改好的设置缓存在鼠标内存（RAM，最多 16 槽）里，切换 DPI 和回报率不掉；彻底拔掉 USB 线重插后会恢复原厂默认，打开 RazerConfig 点一下配置档即可恢复。
+- **English**: Adds a `0B:86` live SPI bridge + 16-slot RAM replay table with strict `DEV_SPI_PAW3399` isolation in RazerConfig, exposing exactly 3 verified PAW3399 features (2-level Sensor FPS, Motion Sync, Disable Rest).
 
-- **开了有什么用（ON）**: 刷入魔改解放固件：在原厂固件的厂商自定义 HID 命令 0B:86 上挂载安全白名单转发钩子，允许开源驱动实时读取和微调光学传感器底层寄存器，同时完整保留原厂无线/有线协议与雷云基础兼容。
-- **关了有什么用（OFF）**: 刷回官方回滚包（Stock Rollback）：彻底清除魔改补丁，恢复 100% 雷蛇官方原版二进制固件，版本号递增以绕过降级拦截，随时一键回退。
-- **专业术语说明**: 通过离线二进制差分与 Thumb/ARM 机器码注入，在 MCU 的 HID 报告分派路径中拦截 0B:86 私有子命令并路由至片上 SPI 传感器读写接口（带安全白名单与状态码校验）；配套回滚包仅保留原厂原始代码段并微调版本号以便官方刷写器直接覆盖还原。
-- **大白话说明**: 官方固件把传感器很多隐藏开关锁死了，不让软件改。刷入魔改固件相当于给鼠标开了一扇安全的后门，让我们自己的轻量纯 C 驱动能直接调底层开关；不想玩了直接双击回滚包，一分钟恢复成 100% 官方原厂。
-- **English Guide**: **Unlocked Livehook Firmware:** Injects a whitelisted 0B:86 HID-to-SPI bridge into the stock MCU firmware so lightweight open-source drivers can tune sensor registers directly without breaking stock USB/RF functions. **Stock Rollback:** Restores 100% unmodified official Razer firmware code cleanly.
+### 2.2 PAW3399 传感器扫描帧率 2 档 / PAW3399 Sensor FPS Presets（`07:42`，共 2 档）
+- **全部可选档位**:
+  1. **PAW3399 高速有线档（`0x2F`）**：毒蝰 8KHz 原生默认高速扫描档，微调与高速甩枪响应紧致。
+  2. **PAW3399 标准节能档（`0x32`）**：标准低功耗扫描档，可用于对比验证不同扫描帧率下的手感差异。
+- **English**: Switches PAW3399 native frame-rate register `07:42` between **High-Speed (`0x2F`)** and **Standard (`0x32`)**.
 
-### 2.2 PAW3399 专用安全隔离模式 / PAW3399 DEV_SPI_PAW3399 Mode
+### 2.3 硬件移动同步 / Motion Sync（`0D:48` bit0，开 / 关）
+- **开了有什么用（ON）**: 传感器采样对齐 USB 轮询节拍，慢速跟枪与横拉轨迹更平滑均匀。
+- **关了有什么用（OFF）**: 传感器自由频率出数，理论极限延迟少约半个轮询周期（本机原生支持有线 8000Hz，8000Hz 下延迟差仅约 0.06ms，1000Hz 下约 0.5ms）。
+- **大白话体感**: 有线 4000Hz / 8000Hz 下开 Motion Sync 延迟代价微乎其微（0.06ms–0.125ms），追求丝滑跟枪推荐开启。
+- **English**: Locks PAW3399 SPI sampling to USB SOF polling (`0D:48` bit0). At native 8000Hz wired polling, the phase wait is only ~0.06ms.
 
-- **开了有什么用（ON）**: 在 RazerConfig 中自动识别 PAW3399 芯片：仅开放该芯片原生支持的 0B:86 SPI 读写与硬件同步开关，自动屏蔽不兼容的 PAW3950 专属寄存器写入。
-- **关了有什么用（OFF）**: 若用错不支持该芯片的旧工具强写 PAW3950 寄存器：可能导致传感器异常或死机（必须重插复位）。
-- **专业术语说明**: PAW3399（Focus+ 20K）与 PAW3950 的寄存器地址映射不同。RazerConfig 通过 DEV_SPI_PAW3399 能力标志位在传输层与 UI 层双重隔离，确保 PAW3399 设备仅下发经过验证的安全 SPI 指令。
-- **大白话说明**: 老一代 Focus+ 20K（PAW3399）和新款 3950 芯片内部菜单不一样。驱动会自动认出它是 PAW3399，只给你开它真正支持且安全的功能，防乱写把鼠标写卡死。
-- **English Guide**: **Enabled Automatically in RazerConfig:** Detects PAW3399 (Focus+ 20K) PIDs and enables safe SPI sync/register access while blocking incompatible PAW3950-only writes.
+### 2.4 有线回报率 / Wired Polling Rate（125Hz – 8000Hz）
+- **大白话体感**: 本机为纯有线供电，无需考虑电池续航；高刷显示器 + 中高配 CPU 建议直接跑 **4000Hz 或 8000Hz** 获得最顺滑的准星轨迹，老游戏引擎若出现掉帧卡顿可随时在 RazerConfig 里一键降回 1000Hz/2000Hz。
+- **English**: Native wired USB polling up to 8000Hz (0.125ms interval) with zero battery trade-off; drop to 1000Hz/2000Hz only if an older game engine stutters at 8K.
 
-### 2.3 硬件移动同步 / Motion Sync (USB/RF Sync)
-
-- **开了有什么用（ON）**: 开启 Motion Sync：传感器每次采样都对齐 USB/无线轮询节拍，微调和慢速跟枪的轨迹极其平滑均匀，消除采样与回报错位带来的微抖。
-- **关了有什么用（OFF）**: 关闭 Motion Sync：传感器按自身自由频率出数，主机来查就直接拿最新值，理论极限延迟可少约半个轮询周期（8000Hz 下仅约 0.06ms，1000Hz 下约 0.5ms）。
-- **专业术语说明**: 将光学传感器 SPI 帧采样周期与 USB SOF / 2.4GHz 射频发包时钟锁相，消除采样时钟与轮询时钟不同步导致的拍频抖动（Polling Interval Jitter），代价是引入不超过半个轮询周期的确定性相位等待延迟。
-- **大白话说明**: 开了以后传感器踩着电脑节奏交作业，跟枪丝滑不抖；关了就是不等节拍直接抢跑，极客测试延迟略低一点点，但在 2K/4K/8K 回报率下这个延迟差几乎感觉不到，追求稳健跟枪建议开。
-- **English Guide**: **ON:** Phase-locks sensor SPI sampling to USB/RF polling intervals, eliminating beat-frequency jitter for ultra-smooth tracking. **OFF:** Runs unsynchronized for ~0.5 poll period lower theoretical latency (0.5ms @ 1kHz, 0.06ms @ 8kHz) with slightly less uniform intervals.
-
-### 2.4 回报率 / Polling Rate (125Hz - 8000Hz)
-
-- **开了有什么用（ON）**: 提高回报率（如 2000Hz / 4000Hz / 8000Hz）：鼠标向电脑汇报坐标的间隔缩短（8000Hz 为 0.125ms 一次），高刷显示器下准星拖影与输入抖动更小。
-- **关了有什么用（OFF）**: 降低回报率（如 1000Hz / 500Hz）：USB 中断占用与 CPU 唤醒频率大幅下降，无线鼠标续航显著变长，老游戏或弱 CPU 不易掉帧。
-- **专业术语说明**: 控制 USB HID 中断端点或 2.4GHz 接收器的轮询周期（1000Hz=1.0ms，4000Hz=0.25ms，8000Hz=0.125ms）。高轮询率可压缩采样与帧提交之间的相位量化误差，但对主机 USB 控制器中断调度和无线射频发射占空比要求更高。
-- **大白话说明**: 数字越高，鼠标往电脑传坐标越勤快，高刷屏甩枪更丝滑；但越费电、也更吃 CPU。无线日常 2000Hz/4000Hz 最均衡，1000Hz 最省电稳妥，8000Hz 适合高配高刷硬核 FPS。
-- **English Guide**: **Higher (2000Hz–8000Hz):** Shortens USB report intervals down to 0.125ms for lower input jitter on high-refresh monitors, at the cost of higher CPU interrupt load. **Lower (500Hz–1000Hz):** Maximizes USB idle power and game compatibility with minimal CPU overhead.
-
-### 2.5 禁用传感器休眠 / Disable Sensor Rest Mode
-
-- **开了有什么用（ON）**: 开启禁用休眠：传感器永不进入 Rest1/Rest2/Rest3 低功耗降频态，架枪几秒不动再瞬间拉枪零唤醒延迟。
-- **关了有什么用（OFF）**: 关闭禁用休眠（原厂默认）：鼠标静止片刻后自动降频休眠，进入低功耗待机态，轻微移动即可唤醒。
-- **专业术语说明**: 置位光学传感器休眠禁止标志位（PAW3399 寄存器 0:0x40 bit7 对应 Run/Rest 休眠控制位），阻止内部状态机从 Run 态切入低帧率 Rest 态，彻底消除静止架点后的首帧唤醒延迟。
-- **大白话说明**: 打狙架点不动时，原厂鼠标过一会儿会让传感器打个盹，突然出人拉枪那一下会慢半拍。开了禁用休眠就是让传感器一直瞪大眼睛不睡觉，架枪秒拉最跟手；代价是本机为有线供电，无需担心无线电池续航损耗。
-- **English Guide**: **ON:** Forces the sensor to stay in active Run mode (PAW3399 reg 0:0x40 bit7), eliminating wake-up lag after holding an angle stationary. **OFF (Stock):** Allows automatic Rest1/2/3 sleep states when stationary.
+### 2.5 禁用传感器休眠 / Disable Sensor Rest Mode（`00:40` bit7，开 / 关）
+- **开 vs 关**: 开启后阻止传感器进入 Rest 低功耗待机态，架枪几秒不动再突然拉枪零唤醒延迟。本机为有线供电无续航负担，FPS 玩家推荐常开。
+- **English**: Sets PAW3399 `00:40` bit7 to disable Rest states. Because this is a wired mouse with no battery concern, keeping it ON is recommended for FPS play.
 
 ## 3. 使用说明与安全回滚 / Usage & Safe Rollback Guide
 
