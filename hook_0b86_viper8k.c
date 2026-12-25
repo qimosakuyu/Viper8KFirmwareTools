@@ -1,6 +1,6 @@
 /* Viper 8K (0091, v1.03.01_r1, PAW3399, Cortex-M4) combined 0B:86 livehook + replay.
  * Compacted into INIT cave (0x2000EA50..0x2000EC72, 546 B).
- * Note: Viper 8K STOCK_SPI_READ takes (uint32_t reg, uint8_t *out_val) and returns status.
+ * Link with --defsym=STOCK_0B_HANDLER=0x2000D639 --defsym=STOCK_SPI_READ=0x2000F105 --defsym=STOCK_SPI_WRITE=0x2000F195.
  * Offline Unicorn simulation only. No hardware/flashing claims.
  */
 #include <stdint.h>
@@ -8,92 +8,91 @@
 #define PKT_BUF          ((volatile uint8_t *)0x04003038u)
 #define PERSIST_RAM_BASE ((volatile uint32_t *)0x04005800u)
 #define PERSIST_MAGIC1   0x56384B31u /* "V8K1" */
-#define PERSIST_MAGIC2   0xA9C7B4CEu /* ~PERSIST_MAGIC1 */
 #define PERSIST_MAX      16u
 
-typedef void (*void_fn)(void);
-typedef uint32_t (*spi_read_fn)(uint32_t reg, uint8_t *out_val);
-typedef uint32_t (*spi_write_fn)(uint32_t reg, uint32_t val);
-
-#define STOCK_0B_HANDLER ((void_fn)0x2000D639u)
-#define STOCK_SPI_READ   ((spi_read_fn)0x2000F105u)
-#define STOCK_SPI_WRITE  ((spi_write_fn)0x2000F195u)
+extern void STOCK_0B_HANDLER(void);
+extern uint32_t STOCK_SPI_READ(uint32_t reg, uint8_t *out_val);
+extern uint32_t STOCK_SPI_WRITE(uint32_t reg, uint32_t val);
 
 __attribute__((noinline))
 static uint32_t persist_cnt(volatile uint32_t *ram) {
-    return (ram[0] == PERSIST_MAGIC1 && ram[1] == PERSIST_MAGIC2 && ram[2] <= PERSIST_MAX) ? ram[2] : 0u;
+    uint32_t m1 = PERSIST_MAGIC1;
+    return (ram[0] == m1 && ram[1] == ~m1 && ram[2] <= PERSIST_MAX) ? ram[2] : 0u;
 }
 
 __attribute__((noinline))
-static uint8_t spi_op(uint8_t bank, uint8_t reg, uint8_t val, uint32_t mode) {
-    /* mode: 0=write, 1=read, 2=replay(with 0D:48 bit0 RMW) */
+static void seal_ram(volatile uint32_t *ram, uint32_t cnt) {
+    uint32_t m1 = PERSIST_MAGIC1;
+    ram[2] = cnt;
+    __asm__ volatile("" ::: "memory");
+    ram[0] = m1;
+    ram[1] = ~m1;
+}
+
+__attribute__((noinline))
+static int spi_op(uint32_t entry, uint32_t mode) {
+    /* mode: 0=write+readback, 1=read, 2=replay(0D:48 bit0 RMW). Returns 0..255 or -1. */
+    uint32_t bank = entry >> 16, reg = (entry >> 8) & 0xFFu, val = entry & 0xFFu;
     uint8_t cur = 0u;
+    int res = -1;
     if (bank) STOCK_SPI_WRITE(0x7Fu, bank);
-    if (mode == 1u) {
-        STOCK_SPI_READ(reg, &cur);
-        val = cur;
-    } else {
-        if (mode == 2u && bank == 0x0Du && reg == 0x48u) {
-            STOCK_SPI_READ(reg, &cur);
-            val = (uint8_t)((cur & 0xFEu) | (val & 0x01u));
+    if (mode != 1u) {
+        if (mode == 2u && (entry >> 8) == 0x0D48u) {
+            if (!STOCK_SPI_READ(reg, &cur)) goto out;
+            val = (cur & 0xFEu) | (val & 1u);
         }
         STOCK_SPI_WRITE(reg, val);
     }
+    if (mode == 2u) res = (int)val;
+    else if (STOCK_SPI_READ(reg, &cur)) res = cur;
+out:
     if (bank) STOCK_SPI_WRITE(0x7Fu, 0u);
-    return val;
+    return res;
 }
 
+__attribute__((section(".text.overlay")))
 void overlay(void) {
     volatile uint8_t *pkt = PKT_BUF;
-    if (pkt[6] != 0x0Bu || pkt[7] != 0x86u) {
+    if (*(volatile uint16_t *)(pkt + 6) != 0x860Bu) {
         STOCK_0B_HANDLER();
         return;
     }
 
-    uint8_t op = pkt[8], bank = pkt[9], reg = pkt[10], val = pkt[11];
-    if (pkt[5] != 4u || (uint8_t)(op - 1u) > 3u) {
-        pkt[0] = 5u;
-        return;
-    }
+    uint32_t w = *(volatile uint32_t *)(pkt + 8);
+    uint32_t op = w & 0xFFu, bank = (w >> 8) & 0xFFu, reg = (w >> 16) & 0xFFu, val = w >> 24;
+    if (pkt[5] != 4u || op - 1u > 3u) goto bad;
 
     volatile uint32_t *ram = PERSIST_RAM_BASE;
+    uint32_t cnt = persist_cnt(ram);
     if (op >= 3u) {
-        uint8_t out = 0u;
-        if (op == 3u) {
-            ram[0] = PERSIST_MAGIC1;
-            ram[1] = PERSIST_MAGIC2;
-            ram[2] = 0u;
-        } else {
-            out = (uint8_t)persist_cnt(ram);
-        }
-        pkt[8] = 0xAAu; pkt[9] = 0u; pkt[10] = 0u; pkt[11] = out;
+        if (op == 3u) { seal_ram(ram, 0u); cnt = 0u; }
+        *(volatile uint32_t *)(pkt + 8) = 0xAAu | (cnt << 24);
         return;
     }
 
-    if (bank > 0x18u || reg >= 0x7Fu) {
-        pkt[0] = 5u;
-        return;
-    }
+    if (bank > 0x18u || reg >= 0x7Fu || (op == 2u && val)) goto bad;
 
+    uint32_t key = (bank << 16) | (reg << 8);
+    uint32_t slot = cnt;
     if (op == 1u) {
-        uint32_t key = ((uint32_t)bank << 16) | ((uint32_t)reg << 8);
-        uint32_t cnt = persist_cnt(ram), slot = cnt;
         for (uint32_t i = 0u; i < cnt; i++) {
             if ((ram[3u + i] & 0xFFFF00u) == key) { slot = i; break; }
         }
-        if (slot >= PERSIST_MAX) {
-            pkt[0] = 3u; pkt[8] = 0xEEu;
-            return;
-        }
-        spi_op(bank, reg, val, 0u);
-        ram[0] = PERSIST_MAGIC1;
-        ram[1] = PERSIST_MAGIC2;
-        ram[3u + slot] = key | (uint32_t)val;
-        if (slot == cnt) ram[2] = cnt + 1u;
-    } else {
-        val = spi_op(bank, reg, 0u, 1u);
+        if (slot >= PERSIST_MAX) { pkt[8] = 0xEEu; goto fail3; }
     }
-    pkt[8] = 0xAAu; pkt[9] = bank; pkt[10] = reg; pkt[11] = val;
+    int r = spi_op(key | val, op - 1u);
+    if (r < 0) { pkt[8] = 0xBBu; goto fail3; }
+    if (op == 1u) {
+        ram[3u + slot] = key | val;
+        seal_ram(ram, slot == cnt ? cnt + 1u : cnt);
+    }
+    *(volatile uint32_t *)(pkt + 8) = 0xAAu | (bank << 8) | (reg << 16) | ((uint32_t)r << 24);
+    return;
+fail3:
+    pkt[0] = 3u;
+    return;
+bad:
+    pkt[0] = 5u;
 }
 
 void post_mode_tail(uint32_t tail_reg, uint32_t tail_val) {
@@ -102,9 +101,6 @@ void post_mode_tail(uint32_t tail_reg, uint32_t tail_val) {
     uint32_t cnt = persist_cnt(ram);
     for (uint32_t i = 0u; i < cnt; i++) {
         uint32_t e = ram[3u + i];
-        uint8_t bank = (uint8_t)(e >> 16), reg = (uint8_t)(e >> 8);
-        if (bank <= 0x18u && reg < 0x7Fu) {
-            spi_op(bank, reg, (uint8_t)e, 2u);
-        }
+        if ((e >> 16) <= 0x18u && (uint8_t)(e >> 8) < 0x7Fu) spi_op(e, 2u);
     }
 }
