@@ -190,10 +190,8 @@ def main() -> None:
     _dispatch.OFFICIAL_EXE = official_exe
 
     stock = load_stock_image()
-    mut = bytearray(build_patched_image(stock))
-    assert mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_STOCK
-    mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] = INTERNAL_VER_PATCHED
-    patched = bytes(mut)
+    patched = build_patched_image(stock)
+    assert patched[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_PATCHED
     unlock_out = out_dir / "Viper8K_0091_Unlock_v1.99.00.exe"
     rollback_out = out_dir / "Viper8K_0091_Rollback_v1.03.01.exe"
     r_unlock = build_sfx(official_exe, unlock_out, patched, UPGRADE_GATE_VER)

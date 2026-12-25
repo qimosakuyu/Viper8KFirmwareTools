@@ -8,8 +8,8 @@ from pathlib import Path
 import shutil
 import struct
 
-ZIP_LEN_OFFSET = 0x1FA35
-ZIP_START_OFFSET = 0x1FA3D
+ZIP_LEN_OFFSET = 0x1FA39
+ZIP_START_OFFSET = 0x1FA41
 
 
 def read_7bit_int(data: bytes, pos: int) -> tuple[int, int]:
@@ -67,7 +67,7 @@ def decode_ihex(entries: dict, prefix: str) -> bytes:
     mem = {}
     base = 0
     for _, line in items:
-        rec = bytes.fromhex(line.strip()[1:])
+        s = line.strip(); assert s.startswith(":"); rec = bytes.fromhex(s[1:]); assert (sum(rec) & 0xFF) == 0
         addr = int.from_bytes(rec[1:3], "big")
         kind = rec[3]
         payload = rec[4:-1]

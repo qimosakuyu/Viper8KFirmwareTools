@@ -48,8 +48,11 @@ MODE_TAIL_SITE = 0x2000E974   # bl 0x2000F194 (0x7F = 0)
 INIT_START = 0x2000E97C
 INIT_END = 0x2000EC72
 CAVE_ADDR = 0x2000EA50
-POST_MODE_TAIL = 0x2000EC24
+POST_MODE_TAIL = 0x2000EC38
 PERSIST_RAM = 0x04005800
+INTERNAL_VER_VA = 0x2001136A  # read by 00:81 (0x2000C32C) & 00:87 (0x2000C33C)
+INTERNAL_VER_STOCK = bytes([1, 3, 1])
+INTERNAL_VER_PATCHED = bytes([1, 99, 0])  # v1.99.00
 
 
 def encode_thumb_bl(src: int, dst: int) -> bytes:
@@ -152,6 +155,9 @@ def build_patched_image(stock: bytes) -> bytes:
     mut[HOOK_CALL_SITE - BASE : HOOK_CALL_SITE - BASE + 4] = encode_thumb_bl(HOOK_CALL_SITE, CAVE_ADDR)
     # Patch set_motion_sync final bank-0 write -> post_mode_tail
     mut[MODE_TAIL_SITE - BASE : MODE_TAIL_SITE - BASE + 4] = encode_thumb_bl(MODE_TAIL_SITE, POST_MODE_TAIL)
+    # Bump internal firmware version (00:81 / 00:87) from v1.03.01 -> v1.99.00
+    assert mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_STOCK
+    mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] = INTERNAL_VER_PATCHED
     return bytes(mut)
 
 
@@ -241,6 +247,7 @@ def main() -> None:
         OFFICIAL_EXE = Path(args.official)
     stock = load_stock_image()
     patched = build_patched_image(stock)
+    assert patched[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_PATCHED
 
     # 1. Stock INIT vs Patched INIT identical 94 SPI writes
     _, log_s, _, _, call_s, _ = run_sim(stock)
@@ -260,7 +267,7 @@ def main() -> None:
     log_p.clear()
     rsp = send(make_razer_pkt(0x0B, 0x86, bytes([1, 0x0D, 0x48, 0xDC])))
     assert rsp[0] == 2 and list(rsp[8:12]) == [0xAA, 0x0D, 0x48, 0xDC] and verify_checksum(rsp)
-    assert log_p == [("W", 0x7F, 0x0D), ("W", 0x48, 0xDC), ("W", 0x7F, 0x00)]
+    assert log_p == [("W", 0x7F, 0x0D), ("W", 0x48, 0xDC), ("R", 0x48, 0xDC), ("W", 0x7F, 0x00)]
     print("[PASS 3/10] 0B:86 op=1 write 0x0D:0x48=0xDC + bank restore")
 
     # 4. 0B:86 op=2 read 0x0D:0x48 (verifies 2-arg spi_read(reg, &out))
@@ -279,7 +286,7 @@ def main() -> None:
     log_p.clear()
     rsp = send(make_razer_pkt(0x0B, 0x86, bytes([1, 0x00, 0x40, 0x12])))
     assert rsp[0] == 2 and list(rsp[8:12]) == [0xAA, 0x00, 0x40, 0x12]
-    assert log_p == [("W", 0x40, 0x12)]
+    assert log_p == [("W", 0x40, 0x12), ("R", 0x40, 0x12)]
     print("[PASS 6/10] 0B:86 op=1 Bank 0 write skips 0x7F switch")
 
     # 7. Mode switcher set_motion_sync(1) (stock writes 0xDD) -> replay overrides back to 0xDC via bit-0 RMW!
