@@ -183,6 +183,9 @@ def main() -> None:
     ap.add_argument("--out-dir", default=None, help="Output directory (default: ./out or RAZER_OUT_DIR)")
     args = ap.parse_args()
     official_exe = resolve_stock_exe("VIPER8K_STOCK", OFFICIAL_FILENAME, args.official)
+    got_sha = hashlib.sha256(official_exe.read_bytes()).hexdigest().lower()
+    exp_sha = "f06b7a9b8d8fbc51aae99ff8a2f3da95c1fd1669b2c4b5024dea96fb137aac42"
+    assert got_sha == exp_sha, f"Official EXE SHA-256 mismatch: got {got_sha}, expected {exp_sha}"
     out_dir = resolve_out_dir(HERE, args.out_dir)
     _dispatch.OFFICIAL_EXE = official_exe
 
