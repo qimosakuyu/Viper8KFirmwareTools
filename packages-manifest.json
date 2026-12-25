@@ -21,7 +21,7 @@
       "bytes": 23457931,
       "sha256": "c1dc5da2dd6063bc9811fc799d2a81c56e3e8699c251db97fb37cb01d322d3f2",
       "physical_flash_verified": false,
-      "notes": "Local unlocked candidate package for PAW3399 Cortex-M4 wired 8K (536B combined hook_0b86_viper8k + replay; not distributed in this repository)."
+      "notes": "Local unlocked candidate package for PAW3399 Cortex-M4 wired 8K (544B combined hook_0b86_viper8k + replay; not distributed in this repository)."
     },
     {
       "role": "rollback",
