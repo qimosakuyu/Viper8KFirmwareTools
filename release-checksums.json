@@ -12,5 +12,11 @@
       "bytes": 23457748,
       "sha256": "b60e6f16974e29c0241550f5a2e8d5175a6be646f49078ca68e2fcdb98b68205"
     }
-  }
+  },
+  "stock_input": {
+    "filename": "Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe",
+    "sha256": "f06b7a9b8d8fbc51aae99ff8a2f3da95c1fd1669b2c4b5024dea96fb137aac42",
+    "distributed": false
+  },
+  "physical_flash_verified": false
 }
