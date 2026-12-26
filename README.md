@@ -38,7 +38,7 @@
 - **步骤 1（自备官方原版）**：前往[雷蛇官方支持页](https://mysupport.razer.com)搜索并下载 `Viper 8KHz` 官方原版升级器 `v1.03.01_r1`。
 - **步骤 2（本地合成解锁包与回滚包）**：
 ```powershell
-python build_viper8k_exe_offline.py --official ".\Viper8KHz_0091_FirmwareUpdater_v1.03.01_r1.exe" --out-dir ".\out"
+python build_viper8k_exe_offline.py --official ".\Viper8K_0091_FirmwareUpdater_v1.03.01_r1.exe" --out-dir ".\out"
 # （可选）运行离线 Unicorn 仿真测试（需先 pip install unicorn）：
 python test_viper8k_dispatch.py
 ```
