@@ -50,7 +50,7 @@ Get-FileHash ".\out\*.exe" -Algorithm SHA256
 ## 产物校验和（SHA-256）
 
 - 解锁包：Viper8K_0091_Unlock_v1.99.00.exe
-  SHA-256: c1dc5da2dd6063bc9811fc799d2a81c56e3e8699c251db97fb37cb01d322d3f2
+  SHA-256: b24ccdad222708f94df9d4d7c6abb70f6ed2aea15b8d653d81d9a71e46122920
 - 回滚包：Viper8K_0091_Rollback_v1.03.01.exe
   SHA-256: b60e6f16974e29c0241550f5a2e8d5175a6be646f49078ca68e2fcdb98b68205
 

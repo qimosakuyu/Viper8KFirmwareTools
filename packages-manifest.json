@@ -18,8 +18,8 @@
       "role": "unlock",
       "name": "Viper8K_0091_Unlock_v1.99.00.exe",
       "version": "v1.99.00",
-      "bytes": 23457931,
-      "sha256": "c1dc5da2dd6063bc9811fc799d2a81c56e3e8699c251db97fb37cb01d322d3f2",
+      "bytes": 23457939,
+      "sha256": "b24ccdad222708f94df9d4d7c6abb70f6ed2aea15b8d653d81d9a71e46122920",
       "physical_flash_verified": false,
       "notes": "Local unlocked candidate package for PAW3399 Cortex-M4 wired 8K (544B combined hook_0b86_viper8k + replay; not distributed in this repository)."
     },

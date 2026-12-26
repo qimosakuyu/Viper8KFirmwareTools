@@ -112,8 +112,10 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, fw_new: bytes | None, new_
 
 
 def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gate_ver: str) -> dict:
-    assert official_exe.is_file(), f"Missing {official_exe}"
-    assert official_exe.resolve() != output_exe.resolve(), "Refusing to overwrite official EXE"
+    if not (official_exe.is_file()):
+        raise RuntimeError(f"Missing {official_exe}")
+    if not (official_exe.resolve() != output_exe.resolve()):
+        raise RuntimeError("Refusing to overwrite official EXE")
 
     raw = official_exe.read_bytes()
     orig_zip_len, = struct.unpack_from("<Q", raw, ZIP_LEN_OFFSET)
@@ -185,7 +187,8 @@ def main() -> None:
     official_exe = resolve_stock_exe("VIPER8K_STOCK", OFFICIAL_FILENAME, args.official)
     got_sha = hashlib.sha256(official_exe.read_bytes()).hexdigest().lower()
     exp_sha = "f06b7a9b8d8fbc51aae99ff8a2f3da95c1fd1669b2c4b5024dea96fb137aac42"
-    assert got_sha == exp_sha, f"Official EXE SHA-256 mismatch: got {got_sha}, expected {exp_sha}"
+    if not (got_sha == exp_sha):
+        raise RuntimeError(f"Official EXE SHA-256 mismatch: got {got_sha}, expected {exp_sha}")
     out_dir = resolve_out_dir(HERE, args.out_dir)
     _dispatch.OFFICIAL_EXE = official_exe
 
