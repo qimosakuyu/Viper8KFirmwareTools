@@ -15,18 +15,16 @@ extern uint32_t STOCK_SPI_READ(uint32_t reg, uint8_t *out_val);
 extern uint32_t STOCK_SPI_WRITE(uint32_t reg, uint32_t val);
 
 __attribute__((noinline))
-static uint32_t persist_cnt(volatile uint32_t *ram) {
+static uint32_t persist_ctl(volatile uint32_t *ram, uint32_t set_cnt) {
     uint32_t m1 = PERSIST_MAGIC1;
+    if (set_cnt <= PERSIST_MAX) {
+        ram[2] = set_cnt;
+        __asm__ volatile("" ::: "memory");
+        ram[0] = m1;
+        ram[1] = ~m1;
+        return 0u;
+    }
     return (ram[0] == m1 && ram[1] == ~m1 && ram[2] <= PERSIST_MAX) ? ram[2] : 0u;
-}
-
-__attribute__((noinline))
-static void seal_ram(volatile uint32_t *ram, uint32_t cnt) {
-    uint32_t m1 = PERSIST_MAGIC1;
-    ram[2] = cnt;
-    __asm__ volatile("" ::: "memory");
-    ram[0] = m1;
-    ram[1] = ~m1;
 }
 
 __attribute__((noinline))
@@ -63,9 +61,9 @@ void overlay(void) {
     if (pkt[5] != 4u || op - 1u > 3u) goto bad;
 
     volatile uint32_t *ram = PERSIST_RAM_BASE;
-    uint32_t cnt = persist_cnt(ram);
+    uint32_t cnt = persist_ctl(ram, 0xFFu);
     if (op >= 3u) {
-        if (op == 3u) { seal_ram(ram, 0u); cnt = 0u; }
+        if (op == 3u) { persist_ctl(ram, 0u); cnt = 0u; }
         *(volatile uint32_t *)(pkt + 8) = 0xAAu | (cnt << 24);
         return;
     }
@@ -74,22 +72,24 @@ void overlay(void) {
 
     uint32_t key = (bank << 16) | (reg << 8);
     uint32_t slot = cnt;
+    uint8_t err;
     if (op == 1u) {
         for (uint32_t i = 0u; i < cnt; i++) {
             if ((ram[3u + i] & 0xFFFF00u) == key) { slot = i; break; }
         }
-        if (slot >= PERSIST_MAX) { pkt[8] = 0xEEu; goto fail3; }
+        if (slot >= PERSIST_MAX) { err = 0xEEu; goto fail3; }
     }
     int r = spi_op(key | val, op - 1u);
-    if (r < 0) { pkt[8] = 0xBBu; goto fail3; }
+    if (r < 0) { err = 0xBBu; goto fail3; }
     if (op == 1u) {
+        if (r != (int)val) { err = 0xDDu; goto fail3; }
         ram[3u + slot] = key | val;
-        seal_ram(ram, slot == cnt ? cnt + 1u : cnt);
+        persist_ctl(ram, slot == cnt ? cnt + 1u : cnt);
     }
-    *(volatile uint32_t *)(pkt + 8) = 0xAAu | (bank << 8) | (reg << 16) | ((uint32_t)r << 24);
+    pkt[8] = 0xAAu; pkt[11] = (uint8_t)r;
     return;
 fail3:
-    pkt[0] = 3u;
+    pkt[0] = 3u; pkt[8] = err;
     return;
 bad:
     pkt[0] = 5u;
@@ -98,7 +98,7 @@ bad:
 void post_mode_tail(uint32_t tail_reg, uint32_t tail_val) {
     STOCK_SPI_WRITE(tail_reg, tail_val);
     volatile uint32_t *ram = PERSIST_RAM_BASE;
-    uint32_t cnt = persist_cnt(ram);
+    uint32_t cnt = persist_ctl(ram, 0xFFu);
     for (uint32_t i = 0u; i < cnt; i++) {
         uint32_t e = ram[3u + i];
         if ((e >> 16) <= 0x18u && (uint8_t)(e >> 8) < 0x7Fu) spi_op(e, 2u);
