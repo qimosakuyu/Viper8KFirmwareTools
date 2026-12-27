@@ -118,23 +118,25 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
         raise RuntimeError("Refusing to overwrite official EXE")
 
     raw = official_exe.read_bytes()
+    if raw[ZIP_START_OFFSET : ZIP_START_OFFSET + 4] != b"PK\x03\x04":
+        raise RuntimeError("SFX ZIP start signature mismatch")
     orig_zip_len, = struct.unpack_from("<Q", raw, ZIP_LEN_OFFSET)
-    old_zip = zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r")
-    res_bytes = old_zip.read("DeviceUpdater.resources")
-    entries = parse_dotnet_resources(res_bytes)
-    off_fw = decode_ihex_devfw(entries)
-    expected_fw = off_fw if fw_target is None else fw_target
+    with zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r") as old_zip:
+        res_bytes = old_zip.read("DeviceUpdater.resources")
+        entries = parse_dotnet_resources(res_bytes)
+        off_fw = decode_ihex_devfw(entries)
+        expected_fw = off_fw if fw_target is None else fw_target
 
-    new_res, patched_lines = patch_dotnet_resources_in_place(res_bytes, fw_target, gate_ver)
+        new_res, patched_lines = patch_dotnet_resources_in_place(res_bytes, fw_target, gate_ver)
 
-    zbuf = io.BytesIO()
-    with zipfile.ZipFile(zbuf, "w") as nz:
-        for info in old_zip.infolist():
-            data = new_res if info.filename == "DeviceUpdater.resources" else old_zip.read(info.filename)
-            zi = zipfile.ZipInfo(filename=info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            nz.writestr(zi, data, compress_type=info.compress_type)
+        zbuf = io.BytesIO()
+        with zipfile.ZipFile(zbuf, "w") as nz:
+            for info in old_zip.infolist():
+                data = new_res if info.filename == "DeviceUpdater.resources" else old_zip.read(info.filename)
+                zi = zipfile.ZipInfo(filename=info.filename, date_time=info.date_time)
+                zi.compress_type = info.compress_type
+                zi.external_attr = info.external_attr
+                nz.writestr(zi, data, compress_type=info.compress_type)
     zip_bytes = zbuf.getvalue()
 
     sfx_mut = bytearray(raw[:ZIP_START_OFFSET])
@@ -151,15 +153,18 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
 
     tmp_out = output_exe.with_name(f".{output_exe.name}.{os.getpid()}.tmp")
     try:
-        tmp_out.write_bytes(final_exe)
+        with open(tmp_out, "wb") as f:
+            f.write(final_exe)
+            f.flush()
+            os.fsync(f.fileno())
         rb = tmp_out.read_bytes()
         assert calc_pe_checksum(rb) == struct.unpack_from("<I", rb, csum_off)[0], "PE CheckSum mismatch"
         assert struct.unpack_from("<II", rb, dd_off + 32) == (0, 0), "Cert table not zeroed"
         rb_zip_len, = struct.unpack_from("<Q", rb, ZIP_LEN_OFFSET)
         assert rb_zip_len == len(zip_bytes), "ZIP len mismatch"
-        rb_zip = zipfile.ZipFile(io.BytesIO(rb[ZIP_START_OFFSET : ZIP_START_OFFSET + rb_zip_len]), "r")
-        assert rb_zip.testzip() is None, "ZIP CRC failed"
-        rb_entries = parse_dotnet_resources(rb_zip.read("DeviceUpdater.resources"))
+        with zipfile.ZipFile(io.BytesIO(rb[ZIP_START_OFFSET : ZIP_START_OFFSET + rb_zip_len]), "r") as rb_zip:
+            assert rb_zip.testzip() is None, "ZIP CRC failed"
+            rb_entries = parse_dotnet_resources(rb_zip.read("DeviceUpdater.resources"))
         assert rb_entries["DevFWVer"]["val"] == gate_ver, "DevFWVer mismatch"
         rb_fw = decode_ihex_devfw(rb_entries)
         assert rb_fw == expected_fw, "DevFW mismatch"
@@ -175,7 +180,7 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
             "fw_sha256": hashlib.sha256(rb_fw).hexdigest(),
         }
     finally:
-        if tmp_out.exists():
+        if os.path.lexists(tmp_out):
             tmp_out.unlink()
 
 

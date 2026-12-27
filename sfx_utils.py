@@ -13,31 +13,48 @@ ZIP_START_OFFSET = 0x1FA41
 
 
 def read_7bit_int(data: bytes, pos: int) -> tuple[int, int]:
+    if pos < 0 or pos >= len(data):
+        raise ValueError("7-bit integer starts outside input")
     val = 0
     shift = 0
-    while True:
+    for _ in range(5):
+        if pos >= len(data):
+            raise ValueError("Truncated 7-bit integer")
         b = data[pos]
         pos += 1
+        if shift == 28 and b > 0x0F:
+            raise ValueError("7-bit integer overflows 32 bits")
         val |= (b & 0x7F) << shift
         if not (b & 0x80):
             return val, pos
         shift += 7
+    raise ValueError("Unterminated or oversized 7-bit integer")
 
 
 def parse_dotnet_resources(res_bytes: bytes) -> dict:
+    if len(res_bytes) < 28:
+        raise ValueError("Truncated .resources header")
     magic, = struct.unpack_from("<I", res_bytes, 0)
     if magic != 0xBEEFCACE:
         raise ValueError(f"Invalid .resources magic: 0x{magic:08X}")
     _, header_size = struct.unpack_from("<II", res_bytes, 4)
     pos = 12 + header_size
+    if pos + 12 > len(res_bytes):
+        raise ValueError("Truncated .resources resource header")
     _, num_res, num_types = struct.unpack_from("<III", res_bytes, pos)
+    if num_res > 10000:
+        raise ValueError(f"Excessive .resources entry count: {num_res}")
     pos += 12
     for _ in range(num_types):
         slen, pos = read_7bit_int(res_bytes, pos)
         pos += slen
+        if pos > len(res_bytes):
+            raise ValueError("Truncated .resources type name")
     if pos % 8:
         pos += 8 - (pos % 8)
     pos += 4 * num_res  # name hashes
+    if pos + 4 * num_res + 4 > len(res_bytes):
+        raise ValueError("Truncated .resources offset tables")
     name_offsets = struct.unpack_from("<" + "I" * num_res, res_bytes, pos)
     pos += 4 * num_res
     data_section_off, = struct.unpack_from("<I", res_bytes, pos)
@@ -78,16 +95,24 @@ def decode_ihex(entries: dict, prefix: str) -> bytes:
             base = int.from_bytes(payload, "big") << 4
         elif kind == 4:
             base = int.from_bytes(payload, "big") << 16
+    if not mem:
+        return b""
     lo, hi = min(mem), max(mem)
-    buf = bytearray(hi - lo + 1)
+    buf = bytearray(b"\xff" * (hi - lo + 1))
     for a, b in mem.items():
         buf[a - lo] = b
     return bytes(buf)
 
 
 def calc_pe_checksum(data: bytes) -> int:
+    if len(data) < 0x40:
+        raise ValueError("Truncated DOS header")
     pe_off, = struct.unpack_from("<I", data, 0x3C)
+    if pe_off > len(data) - 4 or data[pe_off : pe_off + 4] != b"PE\x00\x00":
+        raise ValueError("Invalid or out-of-range PE header offset")
     csum_off = pe_off + 24 + 64
+    if csum_off + 4 > len(data):
+        raise ValueError("PE optional header is truncated")
     total = 0
     n = len(data)
     padded = data + (b"\x00" if n % 2 else b"")

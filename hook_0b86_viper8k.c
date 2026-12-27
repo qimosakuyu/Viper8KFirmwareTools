@@ -51,14 +51,14 @@ out:
 __attribute__((section(".text.overlay")))
 void overlay(void) {
     volatile uint8_t *pkt = PKT_BUF;
-    if (*(volatile uint16_t *)(pkt + 6) != 0x860Bu) {
+    if (((uint32_t)pkt[6] | ((uint32_t)pkt[7] << 8)) != 0x860Bu) {
         STOCK_0B_HANDLER();
         return;
     }
 
     uint32_t w = *(volatile uint32_t *)(pkt + 8);
     uint32_t op = w & 0xFFu, bank = (w >> 8) & 0xFFu, reg = (w >> 16) & 0xFFu, val = w >> 24;
-    if (pkt[5] != 4u || op - 1u > 3u) goto bad;
+    if (pkt[5] != 4u || op < 1u || op > 4u) goto bad;
 
     volatile uint32_t *ram = PERSIST_RAM_BASE;
     uint32_t cnt = persist_ctl(ram, 0xFFu);
