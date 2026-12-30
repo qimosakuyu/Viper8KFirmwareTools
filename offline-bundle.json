@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "model": "Viper8K",
+  "snapshot": "2026-12-30",
+  "physical_flash_verified": false,
+  "distributed_binaries": false,
+  "files": [
+    {
+      "name": "Viper8K_0091_Rollback_v1.03.01.exe",
+      "bytes": 23457748,
+      "sha256": "b60e6f16974e29c0241550f5a2e8d5175a6be646f49078ca68e2fcdb98b68205",
+      "evidence": "reference-match"
+    },
+    {
+      "name": "Viper8K_0091_Unlock_v1.99.00.exe",
+      "bytes": 23457939,
+      "sha256": "b24ccdad222708f94df9d4d7c6abb70f6ed2aea15b8d653d81d9a71e46122920",
+      "evidence": "reference-match"
+    }
+  ]
+}
