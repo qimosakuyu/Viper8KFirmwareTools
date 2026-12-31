@@ -29,11 +29,11 @@
 
 - **0B:86 SPI 候选路径与设备白名单**：源码包含 PAW3399 PID 分支和 RAM 槽位重放逻辑；实体设备识别、寄存器访问及功能生效尚未真机验证，不构成安全或兼容性保证。
 - **PAW3399 传感器扫描帧率 2 档 / Sensor FPS Presets（`07:42`）**: 支持在 **高速有线档（0x2F）** 与 **标准节能档（0x32）** 间实时切换对比。
-- **硬件移动同步 / Motion Sync（`0D:48` bit0）**: 对齐 USB 轮询节拍让跟枪更平滑均匀；有线 8000Hz 下理论平均延迟仅约 0.06ms（最坏 0.125ms），几乎无感。
+- **硬件移动同步 / Motion Sync（`0D:48` bit0）**：源码包含采样同步设置候选；设备端是否接受、轨迹抖动变化及端到端延迟均未完成真机测量。
 - **原生有线 8000Hz 回报率 / Wired 8000Hz Polling**: 纯有线供电无续航顾虑，可在 RazerConfig 中按游戏兼容性随时在 125Hz–8000Hz 间切换。
-- **禁用传感器休眠 / Disable Sensor Rest Mode（`00:40` bit7）**: 阻止传感器静止降频待机，架枪秒拉零唤醒延迟（有线无续航负担，FPS 推荐常开）。
+- **禁用传感器休眠 / Disable Sensor Rest Mode（`00:40` bit7）**：源码包含 Run/Rest 控制请求；设备端休眠状态与唤醒延迟均未实测，不作“零唤醒延迟”或使用推荐。
 
-详细寄存器实值、大白话手感说明、断电边界及中英刷写/回滚步骤，请直接查看 [USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)。
+详细寄存器候选、离线证据边界与未验证事项，请直接查看 [USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)。
 
 ## 技术摘要与验证状态 / Technical Summary & Verification
 
