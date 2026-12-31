@@ -196,7 +196,7 @@ def publish_output_pair(staged_paths: list[Path], final_paths: list[Path], marke
         records.append(record)
         expected[path.name] = (len(raw), record["sha256"])
     marker_bytes = (json.dumps({"status": "VERIFIED_COMPLETE", "artifacts": records},
-                               ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                               ensure_ascii=False, indent=2)).encode("utf-8")
 
     def verify(path: Path) -> None:
         raw = path.read_bytes()
@@ -224,6 +224,7 @@ def main() -> None:
     assert patched[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_PATCHED
     unlock_out = out_dir / "Viper8K_0091_Unlock_v1.99.00.exe"
     rollback_out = out_dir / "Viper8K_0091_Rollback_v1.03.01.exe"
+    out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".r3-viper8k-", dir=out_dir) as stage_dir:
         stage = Path(stage_dir)
         staged_unlock, staged_rollback = stage / unlock_out.name, stage / rollback_out.name
