@@ -14,6 +14,7 @@ import struct
 import sys
 import zipfile
 from pathlib import Path
+from output_guard import ensure_new_output
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -112,8 +113,7 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, fw_new: bytes | None, new_
 
 
 def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gate_ver: str) -> dict:
-    if os.path.lexists(output_exe):
-        raise FileExistsError(f"Output already exists; choose a new path to preserve the existing artifact: {output_exe}")
+    ensure_new_output(output_exe)
     if not official_exe.is_file():
         raise FileNotFoundError(f"Missing {official_exe}")
     if official_exe.resolve() == output_exe.resolve():
