@@ -22,7 +22,7 @@
 - **English**: Source contains a candidate `0B:86` SPI path, 16-slot RAM replay logic, and three PAW3399 register mappings. Device acceptance, replay behavior, and feature effects are **NOT VERIFIED**.
 
 ### 2.2 PAW3399 传感器扫描帧率 2 档 / PAW3399 Sensor FPS Presets（`07:42`，共 2 档）
-- **全部可选档位**:
+- **源码候选值**:
   1. **PAW3399 高速扫描字段候选（`0x2F`）**：源码映射值；设备是否接受、实际采样帧率、延迟及功耗均未实测。
   2. **PAW3399 标准扫描字段候选（`0x32`）**：源码映射值；设备端模式、功耗与手感差异均未验证。
 - **English**: Source maps candidate values for PAW3399 register `07:42` (`0x2F` / `0x32`). Device acceptance, actual capture rate, latency, and power impact are **NOT VERIFIED**.
