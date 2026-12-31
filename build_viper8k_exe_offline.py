@@ -14,6 +14,7 @@ import struct
 import sys
 import zipfile
 from pathlib import Path
+from output_guard import ensure_new_output
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -112,10 +113,11 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, fw_new: bytes | None, new_
 
 
 def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gate_ver: str) -> dict:
-    if not (official_exe.is_file()):
-        raise RuntimeError(f"Missing {official_exe}")
-    if not (official_exe.resolve() != output_exe.resolve()):
-        raise RuntimeError("Refusing to overwrite official EXE")
+    ensure_new_output(output_exe)
+    if not official_exe.is_file():
+        raise FileNotFoundError(f"Missing {official_exe}")
+    if official_exe.resolve() == output_exe.resolve():
+        raise ValueError("Refusing to overwrite official EXE")
 
     raw = official_exe.read_bytes()
     if raw[ZIP_START_OFFSET : ZIP_START_OFFSET + 4] != b"PK\x03\x04":
@@ -153,7 +155,7 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
 
     tmp_out = output_exe.with_name(f".{output_exe.name}.{os.getpid()}.tmp")
     try:
-        with open(tmp_out, "wb") as f:
+        with open(tmp_out, "xb") as f:
             f.write(final_exe)
             f.flush()
             os.fsync(f.fileno())
@@ -169,7 +171,8 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
         rb_fw = decode_ihex_devfw(rb_entries)
         assert rb_fw == expected_fw, "DevFW mismatch"
         diffs = sum(1 for a, b in zip(off_fw, rb_fw) if a != b)
-        os.replace(tmp_out, output_exe)
+        os.link(tmp_out, output_exe)
+        os.unlink(tmp_out)
         return {
             "path": str(output_exe),
             "size": len(rb),
