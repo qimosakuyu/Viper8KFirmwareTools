@@ -14,6 +14,7 @@ import struct
 import sys
 import zipfile
 from pathlib import Path
+from output_guard import ensure_new_output, create_owned_temp, cleanup_owned_temp
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -112,10 +113,11 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, fw_new: bytes | None, new_
 
 
 def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gate_ver: str) -> dict:
-    if not (official_exe.is_file()):
-        raise RuntimeError(f"Missing {official_exe}")
-    if not (official_exe.resolve() != output_exe.resolve()):
-        raise RuntimeError("Refusing to overwrite official EXE")
+    ensure_new_output(output_exe)
+    if not official_exe.is_file():
+        raise FileNotFoundError(f"Missing {official_exe}")
+    if official_exe.resolve() == output_exe.resolve():
+        raise ValueError("Refusing to overwrite official EXE")
 
     raw = official_exe.read_bytes()
     if raw[ZIP_START_OFFSET : ZIP_START_OFFSET + 4] != b"PK\x03\x04":
@@ -151,9 +153,9 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
     csum_off = pe_off + 24 + 64
     struct.pack_into("<I", final_exe, csum_off, calc_pe_checksum(final_exe))
 
-    tmp_out = output_exe.with_name(f".{output_exe.name}.{os.getpid()}.tmp")
+    tmp_out, tmp_stream, tmp_identity = create_owned_temp(output_exe)
     try:
-        with open(tmp_out, "wb") as f:
+        with tmp_stream as f:
             f.write(final_exe)
             f.flush()
             os.fsync(f.fileno())
@@ -169,7 +171,8 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
         rb_fw = decode_ihex_devfw(rb_entries)
         assert rb_fw == expected_fw, "DevFW mismatch"
         diffs = sum(1 for a, b in zip(off_fw, rb_fw) if a != b)
-        os.replace(tmp_out, output_exe)
+        os.link(tmp_out, output_exe)
+        os.unlink(tmp_out)
         return {
             "path": str(output_exe),
             "size": len(rb),
@@ -180,8 +183,7 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
             "fw_sha256": hashlib.sha256(rb_fw).hexdigest(),
         }
     finally:
-        if os.path.lexists(tmp_out):
-            tmp_out.unlink()
+        cleanup_owned_temp(tmp_out, tmp_identity)
 
 
 def main() -> None:
