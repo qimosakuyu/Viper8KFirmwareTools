@@ -172,7 +172,6 @@ def build_sfx(official_exe: Path, output_exe: Path, fw_target: bytes | None, gat
         assert rb_fw == expected_fw, "DevFW mismatch"
         diffs = sum(1 for a, b in zip(off_fw, rb_fw) if a != b)
         os.link(tmp_out, output_exe)
-        os.unlink(tmp_out)
         return {
             "path": str(output_exe),
             "size": len(rb),
