@@ -34,12 +34,12 @@
 - **English**: Requests PAW3399 SPI sampling alignment to USB SOF polling (`0D:48` bit0). Device behavior and end-to-end latency are **NOT VERIFIED**; phase estimates are not measurements.
 
 ### 2.4 有线回报率 / Wired Polling Rate（125Hz – 8000Hz）
-- **大白话体感**: 本机为纯有线供电，无需考虑电池续航；高刷显示器 + 中高配 CPU 建议直接跑 **4000Hz 或 8000Hz** 获得最顺滑的准星轨迹，老游戏引擎若出现掉帧卡顿可随时在 RazerConfig 里一键降回 1000Hz/2000Hz。
-- **English**: Native wired USB polling up to 8000Hz (0.125ms interval) with zero battery trade-off; drop to 1000Hz/2000Hz only if an older game engine stutters at 8K.
+- **大白话体感**: 源码与设备规格包含最高 8000Hz 的回报率配置路径；主机/游戏端实际接收率、帧时间、CPU 开销及准星轨迹变化均未完成端到端实测，不提供 4000/8000Hz 使用推荐。
+- **English**: Source includes wired polling-rate configuration up to 8000Hz (nominal 0.125ms interval). Host-side delivery, game behavior, frame-time impact, and cursor-tracking effects are **NOT VERIFIED**.
 
 ### 2.5 禁用传感器休眠 / Disable Sensor Rest Mode（`00:40` bit7，开 / 关）
-- **开 vs 关**: 开启后阻止传感器进入 Rest 低功耗待机态，架枪几秒不动再突然拉枪零唤醒延迟。本机为有线供电无续航负担，FPS 玩家推荐常开。
-- **English**: Sets PAW3399 `00:40` bit7 to disable Rest states. Because this is a wired mouse with no battery concern, keeping it ON is recommended for FPS play.
+- **开 vs 关**: 源码请求设置 PAW3399 `00:40` bit7；设备是否接受、Rest 状态及首帧唤醒延迟均未完成真机验证，不作“零唤醒延迟”或使用推荐。
+- **English**: Requests a change to PAW3399 `00:40` bit7. Device acceptance, Rest-state transitions, and first-frame wake latency are **NOT VERIFIED**.
 
 ## 3. 离线构建与验证边界 / Offline Build & Validation Boundary
 
