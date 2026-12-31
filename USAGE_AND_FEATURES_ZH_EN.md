@@ -16,10 +16,10 @@
 ## 2. 功能详解（真实寄存器 + 全部档位 + 大白话手感 / Detailed Features）
 
 ### 2.1 本仓库实际固件能力与 PAW3399 安全隔离（毒蝰 8KHz 有线版 · 0091 · PAW3399 · v1.03.01_r1 基线）
-- **实际能力**: 通过 `0B:86` 实时 SPI 读写（op=1/2/3/4）+ RAM 16 槽模式切换自动重放，配合 RazerConfig 的 `DEV_SPI_PAW3399` 安全白名单，精确开放 PAW3399（Focus+ 20K）原生支持的 **3 项底层传感器高级功能**：**传感器扫描帧率 2 档**（`07:42`）、**硬件移动同步 Motion Sync**（`0D:48` bit0）、**禁用传感器休眠**（`00:40` bit7）。
-- **安全隔离**: RazerConfig 通过 `DEV_SPI_PAW3399` 自动屏蔽不兼容的 PAW3950 专属寄存器（直线修正、落地响应、静止死区、高 DPI 4 档平滑、动态降频），防止误写导致传感器异常。
-- **大白话解释（断电边界）**: 改好的设置缓存在鼠标内存（RAM，最多 16 槽）里，切换 DPI 和回报率不掉；彻底拔掉 USB 线重插后会恢复原厂默认，打开 RazerConfig 点一下配置档即可恢复。
-- **English**: Adds a `0B:86` live SPI bridge + 16-slot RAM replay table with strict `DEV_SPI_PAW3399` isolation in RazerConfig, exposing exactly 3 verified PAW3399 features (2-level Sensor FPS, Motion Sync, Disable Rest).
+- **源码候选能力**：离线源码包含 `0B:86` SPI 命令路径、16 槽 RAM 重放结构及 PAW3399 三类寄存器候选；设备是否接受命令、模式切换是否重放及各功能是否生效均未完成真机验证。
+- **源码隔离路径**：RazerConfig 源码按 `DEV_SPI_PAW3399` 分支限制 PAW3950 专属寄存器写入；实体设备识别准确性、白名单完整性及防误写效果尚未逐型号验证。
+- **源码候选（RAM 重放）**：源码包含最多 16 个参数槽位及模式切换后的重放路径；DPI/回报率切换是否保持、设备是否执行重放及断电后的状态均未完成真机验证。
+- **English**: Source contains a candidate `0B:86` SPI path, 16-slot RAM replay logic, and three PAW3399 register mappings. Device acceptance, replay behavior, and feature effects are **NOT VERIFIED**.
 
 ### 2.2 PAW3399 传感器扫描帧率 2 档 / PAW3399 Sensor FPS Presets（`07:42`，共 2 档）
 - **全部可选档位**:
